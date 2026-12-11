@@ -284,6 +284,29 @@ export interface PostDraft {
   updatedAt: string;
 }
 
+export interface ContentTask {
+  id: string;
+  title: string;
+  notes: string;
+  platforms: Platform[];
+  dueAt: string;
+  status: 'todo' | 'in_progress' | 'done';
+  h1NotifiedAt: string | null;
+  h0NotifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  taskId: string | null;
+  kind: 'h_minus_1' | 'h_day' | 'system';
+  title: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -695,5 +718,98 @@ export const api = {
       ? demoApi.deleteDraft(id)
       : request<{ ok: boolean }>(`/api/v1/drafts/${encodeURIComponent(id)}`, {
           method: 'DELETE',
+        }),
+
+  listTasks: () =>
+    isDemoMode()
+      ? demoApi.listTasks()
+      : request<{ tasks: ContentTask[] }>('/api/v1/tasks'),
+
+  createTask: (payload: {
+    title: string;
+    notes: string;
+    platforms: Platform[];
+    dueAt: string;
+  }) =>
+    isDemoMode()
+      ? demoApi.createTask(payload)
+      : request<{ task: ContentTask }>('/api/v1/tasks', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+
+  updateTask: (
+    id: string,
+    payload: {
+      title: string;
+      notes: string;
+      platforms: Platform[];
+      dueAt: string;
+      status?: 'todo' | 'in_progress' | 'done';
+    }
+  ) =>
+    isDemoMode()
+      ? demoApi.updateTask(id, payload)
+      : request<{ task: ContentTask }>(`/api/v1/tasks/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
+
+  updateTaskStatus: (id: string, status: 'todo' | 'in_progress' | 'done') =>
+    isDemoMode()
+      ? demoApi.updateTaskStatus(id, status)
+      : request<{ task: ContentTask }>(
+          `/api/v1/tasks/${encodeURIComponent(id)}/status`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({ status }),
+          }
+        ),
+
+  deleteTask: (id: string) =>
+    isDemoMode()
+      ? demoApi.deleteTask(id)
+      : request<{ ok: boolean }>(`/api/v1/tasks/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        }),
+
+  listNotifications: () =>
+    isDemoMode()
+      ? demoApi.listNotifications()
+      : request<{ unreadCount: number; notifications: AppNotification[] }>(
+          '/api/v1/notifications'
+        ),
+
+  markNotificationRead: (id: string) =>
+    isDemoMode()
+      ? demoApi.markNotificationRead(id)
+      : request<{ ok: boolean }>(
+          `/api/v1/notifications/${encodeURIComponent(id)}/read`,
+          { method: 'POST' }
+        ),
+
+  markAllNotificationsRead: () =>
+    isDemoMode()
+      ? demoApi.markAllNotificationsRead()
+      : request<{ ok: boolean }>('/api/v1/notifications/read-all', {
+          method: 'POST',
+        }),
+
+  getVapidKey: () =>
+    isDemoMode()
+      ? Promise.resolve({ configured: false, publicKey: null })
+      : request<{ configured: boolean; publicKey: string | null }>(
+          '/api/v1/push/vapid-key'
+        ),
+
+  subscribePush: (payload: {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+  }) =>
+    isDemoMode()
+      ? Promise.resolve({ ok: true })
+      : request<{ ok: boolean }>('/api/v1/push/subscribe', {
+          method: 'POST',
+          body: JSON.stringify(payload),
         }),
 };

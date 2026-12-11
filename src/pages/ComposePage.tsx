@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Bookmark,
@@ -78,16 +78,23 @@ function defaultScheduleInput(): string {
 
 export function ComposePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefill = (location.state ?? null) as {
+    prefillDescription?: string;
+    prefillPlatforms?: Platform[];
+  } | null;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Platform[]>([
-    'youtube',
-    'instagram',
-    'facebook',
-    'tiktok',
-  ]);
-  const [activeTab, setActiveTab] = useState<Platform>('youtube');
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Platform[]>(
+    () =>
+      prefill?.prefillPlatforms && prefill.prefillPlatforms.length > 0
+        ? prefill.prefillPlatforms
+        : ['youtube', 'instagram', 'facebook', 'tiktok']
+  );
+  const [activeTab, setActiveTab] = useState<Platform>(
+    () => prefill?.prefillPlatforms?.[0] ?? 'youtube'
+  );
 
   // Video upload state
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -96,7 +103,9 @@ export function ComposePage() {
   const [mediaAsset, setMediaAsset] = useState<CompletedMediaAsset | null>(null);
 
   // Caption & optimization state
-  const [baseDescription, setBaseDescription] = useState('');
+  const [baseDescription, setBaseDescription] = useState(
+    () => prefill?.prefillDescription ?? ''
+  );
   const [regionCode, setRegionCode] = useState('US');
   const [optimizing, setOptimizing] = useState(false);
   const [optMeta, setOptMeta] = useState<Pick<

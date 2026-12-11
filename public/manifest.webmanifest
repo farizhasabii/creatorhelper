@@ -1,0 +1,24 @@
+{
+  "name": "ShortsPublisher — Creator Studio",
+  "short_name": "ShortsPub",
+  "description": "Plan must-do Shorts, get H-1 & H-0 reminders, optimize with Gemini, and publish to YouTube, Instagram, Facebook, and TikTok.",
+  "start_url": "/planner",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0e14",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

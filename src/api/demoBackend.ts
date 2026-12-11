@@ -1,9 +1,11 @@
 import type {
   AiSettings,
   AnalyzeInsightsResponse,
+  AppNotification,
   CaptionPreset,
   CompletedMediaAsset,
   ConnectionsResponse,
+  ContentTask,
   CreatePostTargetInput,
   InsightsResponse,
   MetaPendingResponse,
@@ -105,6 +107,8 @@ interface DemoState {
   >;
   presets: CaptionPreset[];
   drafts: PostDraft[];
+  tasks: ContentTask[];
+  notifications: AppNotification[];
   aiSettings: AiSettings;
 }
 
@@ -445,6 +449,54 @@ function createInitialState(): DemoState {
     updatedAt: hoursAgo(10),
   };
 
+  const tasks: ContentTask[] = [
+    {
+      id: 'demo-task-1',
+      title: 'Film 3-Ingredient Honey Butter Toast',
+      notes: 'Hook: Start with crunchy toast close-up in first 2 seconds.',
+      platforms: ['youtube', 'instagram', 'tiktok'],
+      dueAt: hoursFromNow(3),
+      status: 'in_progress',
+      h1NotifiedAt: hoursAgo(20),
+      h0NotifiedAt: hoursAgo(1),
+      createdAt: hoursAgo(48),
+      updatedAt: hoursAgo(1),
+    },
+    {
+      id: 'demo-task-2',
+      title: 'Record Morning Desk Workflow Timelapse',
+      notes: 'Show dual-monitor editing setup + mic tip.',
+      platforms: ['youtube', 'instagram', 'facebook', 'tiktok'],
+      dueAt: hoursFromNow(22),
+      status: 'todo',
+      h1NotifiedAt: hoursAgo(1),
+      h0NotifiedAt: null,
+      createdAt: hoursAgo(24),
+      updatedAt: hoursAgo(1),
+    },
+  ];
+
+  const notifications: AppNotification[] = [
+    {
+      id: 'demo-notif-1',
+      taskId: 'demo-task-1',
+      kind: 'h_day',
+      title: 'H-0 Due Today: Film 3-Ingredient Honey Butter Toast',
+      body: 'Due in 3 hours (youtube, instagram, tiktok). Time to film, upload, or publish!',
+      readAt: null,
+      createdAt: hoursAgo(1),
+    },
+    {
+      id: 'demo-notif-2',
+      taskId: 'demo-task-2',
+      kind: 'h_minus_1',
+      title: 'H-1 Reminder: Record Morning Desk Workflow Timelapse',
+      body: 'Due tomorrow (youtube, instagram, facebook, tiktok). Prep your clip and hook!',
+      readAt: null,
+      createdAt: hoursAgo(1),
+    },
+  ];
+
   return {
     accounts,
     media: new Map(),
@@ -452,6 +504,8 @@ function createInitialState(): DemoState {
     insightsByTarget,
     presets,
     drafts,
+    tasks,
+    notifications,
     aiSettings,
   };
 }
@@ -1325,6 +1379,133 @@ export const demoApi = {
   deleteDraft: async (id: string) => {
     await delay(100);
     state.drafts = state.drafts.filter((d) => d.id !== id);
+    return { ok: true };
+  },
+
+  listTasks: async () => {
+    await delay(80);
+    return { tasks: [...state.tasks] };
+  },
+
+  createTask: async (payload: {
+    title: string;
+    notes: string;
+    platforms: Platform[];
+    dueAt: string;
+  }) => {
+    await delay(120);
+    const nowIso = new Date().toISOString();
+    const task: ContentTask = {
+      id: `demo-task-${Date.now()}`,
+      title: payload.title,
+      notes: payload.notes,
+      platforms: payload.platforms,
+      dueAt: payload.dueAt,
+      status: 'todo',
+      h1NotifiedAt: null,
+      h0NotifiedAt: null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    state.tasks = [task, ...state.tasks];
+    const diffHours = (Date.parse(payload.dueAt) - Date.now()) / 3600_000;
+    if (diffHours <= 6) {
+      state.notifications = [
+        {
+          id: `demo-notif-${Date.now()}`,
+          taskId: task.id,
+          kind: 'h_day',
+          title: `H-0 Due Today: ${task.title}`,
+          body: 'Due today! Time to film, upload, or publish.',
+          readAt: null,
+          createdAt: nowIso,
+        },
+        ...state.notifications,
+      ];
+    } else if (diffHours <= 30) {
+      state.notifications = [
+        {
+          id: `demo-notif-${Date.now()}`,
+          taskId: task.id,
+          kind: 'h_minus_1',
+          title: `H-1 Reminder: ${task.title}`,
+          body: 'Due tomorrow! Prep your clip, hook, and caption.',
+          readAt: null,
+          createdAt: nowIso,
+        },
+        ...state.notifications,
+      ];
+    }
+    return { task };
+  },
+
+  updateTask: async (
+    id: string,
+    payload: {
+      title: string;
+      notes: string;
+      platforms: Platform[];
+      dueAt: string;
+      status?: 'todo' | 'in_progress' | 'done';
+    }
+  ) => {
+    await delay(100);
+    const existing = state.tasks.find((t) => t.id === id);
+    const updated: ContentTask = {
+      id,
+      title: payload.title,
+      notes: payload.notes,
+      platforms: payload.platforms,
+      dueAt: payload.dueAt,
+      status: payload.status ?? existing?.status ?? 'todo',
+      h1NotifiedAt: existing?.h1NotifiedAt ?? null,
+      h0NotifiedAt: existing?.h0NotifiedAt ?? null,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    state.tasks = state.tasks.map((t) => (t.id === id ? updated : t));
+    return { task: updated };
+  },
+
+  updateTaskStatus: async (
+    id: string,
+    status: 'todo' | 'in_progress' | 'done'
+  ) => {
+    await delay(80);
+    state.tasks = state.tasks.map((t) =>
+      t.id === id ? { ...t, status, updatedAt: new Date().toISOString() } : t
+    );
+    const task = state.tasks.find((t) => t.id === id)!;
+    return { task };
+  },
+
+  deleteTask: async (id: string) => {
+    await delay(80);
+    state.tasks = state.tasks.filter((t) => t.id !== id);
+    state.notifications = state.notifications.filter((n) => n.taskId !== id);
+    return { ok: true };
+  },
+
+  listNotifications: async () => {
+    await delay(80);
+    const unreadCount = state.notifications.filter((n) => !n.readAt).length;
+    return { unreadCount, notifications: [...state.notifications] };
+  },
+
+  markNotificationRead: async (id: string) => {
+    const nowIso = new Date().toISOString();
+    state.notifications = state.notifications.map((n) =>
+      n.id === id ? { ...n, readAt: nowIso } : n
+    );
+    return { ok: true };
+  },
+
+  markAllNotificationsRead: async () => {
+    const nowIso = new Date().toISOString();
+    state.notifications = state.notifications.map((n) => ({
+      ...n,
+      readAt: n.readAt ?? nowIso,
+    }));
     return { ok: true };
   },
 };

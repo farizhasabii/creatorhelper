@@ -5,6 +5,7 @@ import { ComposePage } from './pages/ComposePage';
 import { ConnectionsPage } from './pages/ConnectionsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { InsightsPage } from './pages/InsightsPage';
+import { PlannerPage } from './pages/PlannerPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 function AppRoutes() {
@@ -33,6 +34,10 @@ function AppRoutes() {
       <Route
         path="/connections"
         element={user ? <ConnectionsPage /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/planner"
+        element={user ? <PlannerPage /> : <Navigate to="/login" replace />}
       />
       <Route
         path="/compose"
