@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ExternalLink,
+  KeyRound,
   Link2,
   Trash2,
   AlertTriangle,
@@ -12,9 +13,11 @@ import {
   ApiError,
   type ConnectionsResponse,
   type MetaPendingPage,
+  type OAuthProviderKey,
   type SocialAccount,
 } from '../api/client';
 import { AppLayout } from '../components/AppLayout';
+import { OAuthSetupModal } from '../components/OAuthSetupModal';
 
 const ERROR_MESSAGES: Record<string, string> = {
   access_denied: 'OAuth authorization was cancelled.',
@@ -41,6 +44,9 @@ export function ConnectionsPage() {
   const [connectFacebook, setConnectFacebook] = useState(true);
   const [connectInstagram, setConnectInstagram] = useState(true);
   const [savingMeta, setSavingMeta] = useState(false);
+  const [setupProvider, setSetupProvider] = useState<OAuthProviderKey | null>(
+    null
+  );
 
   const loadConnections = useCallback(async () => {
     try {
@@ -104,7 +110,7 @@ export function ConnectionsPage() {
     }
   }, [searchParams, setSearchParams, loadConnections]);
 
-  async function handleConnect(provider: 'youtube' | 'meta' | 'tiktok') {
+  async function launchOAuthRedirect(provider: OAuthProviderKey) {
     setNotice(null);
     setBusyProvider(provider);
     try {
@@ -117,6 +123,14 @@ export function ConnectionsPage() {
       });
       setBusyProvider(null);
     }
+  }
+
+  async function handleConnect(provider: OAuthProviderKey) {
+    if (!data?.providers[provider]?.configured) {
+      setSetupProvider(provider);
+      return;
+    }
+    await launchOAuthRedirect(provider);
   }
 
   async function handleDisconnect(account: SocialAccount) {
@@ -199,48 +213,68 @@ export function ConnectionsPage() {
             <PlatformCard
               title="YouTube Shorts"
               subtitle="Google OAuth 2.0 (youtube.upload + youtube.readonly)"
-              badge={data?.providers.youtube.configured ? 'Ready' : 'Needs .env keys'}
+              badge={data?.providers.youtube.configured ? 'Ready' : 'Setup keys'}
               badgeTone={data?.providers.youtube.configured ? 'ok' : 'warn'}
               accounts={accountsByProvider('youtube')}
               busy={busyProvider === 'youtube'}
-              connectLabel="Connect YouTube"
+              connectLabel={
+                data?.providers.youtube.configured
+                  ? 'Connect YouTube'
+                  : 'Setup & Connect YouTube'
+              }
               onConnect={() => void handleConnect('youtube')}
+              onConfigure={() => setSetupProvider('youtube')}
               onDisconnect={(acc) => void handleDisconnect(acc)}
             />
 
             <PlatformCard
               title="Instagram Reels"
               subtitle="Meta OAuth (Business/Creator account linked to a Facebook Page)"
-              badge={data?.providers.meta.configured ? 'Ready' : 'Needs .env keys'}
+              badge={data?.providers.meta.configured ? 'Ready' : 'Setup keys'}
               badgeTone={data?.providers.meta.configured ? 'ok' : 'warn'}
               accounts={accountsByProvider('instagram')}
               busy={busyProvider === 'meta'}
-              connectLabel="Connect via Meta"
+              connectLabel={
+                data?.providers.meta.configured
+                  ? 'Connect via Meta'
+                  : 'Setup & Connect Meta'
+              }
               onConnect={() => void handleConnect('meta')}
+              onConfigure={() => setSetupProvider('meta')}
               onDisconnect={(acc) => void handleDisconnect(acc)}
             />
 
             <PlatformCard
               title="Facebook Reels"
               subtitle="Meta OAuth (Publishes Reels to your managed Facebook Page)"
-              badge={data?.providers.meta.configured ? 'Ready' : 'Needs .env keys'}
+              badge={data?.providers.meta.configured ? 'Ready' : 'Setup keys'}
               badgeTone={data?.providers.meta.configured ? 'ok' : 'warn'}
               accounts={accountsByProvider('facebook')}
               busy={busyProvider === 'meta'}
-              connectLabel="Connect via Meta"
+              connectLabel={
+                data?.providers.meta.configured
+                  ? 'Connect via Meta'
+                  : 'Setup & Connect Meta'
+              }
               onConnect={() => void handleConnect('meta')}
+              onConfigure={() => setSetupProvider('meta')}
               onDisconnect={(acc) => void handleDisconnect(acc)}
             />
 
             <PlatformCard
               title="TikTok"
               subtitle="TikTok Login Kit + Content Posting API v2 (PKCE OAuth)"
-              badge={data?.providers.tiktok.configured ? 'Ready' : 'Needs .env keys'}
+              badge={data?.providers.tiktok.configured ? 'Ready' : 'Setup keys'}
               badgeTone={data?.providers.tiktok.configured ? 'ok' : 'warn'}
               accounts={accountsByProvider('tiktok')}
               busy={busyProvider === 'tiktok'}
-              connectLabel="Connect TikTok"
+              connectLabel={
+                data?.providers.tiktok.configured
+                  ? 'Connect TikTok'
+                  : 'Setup & Connect TikTok'
+              }
               onConnect={() => void handleConnect('tiktok')}
+              onConfigure={() => setSetupProvider('tiktok')}
               onDisconnect={(acc) => void handleDisconnect(acc)}
             />
           </div>
@@ -332,6 +366,28 @@ export function ConnectionsPage() {
           </div>
         </div>
       )}
+      {setupProvider && data?.providers[setupProvider] && (
+        <OAuthSetupModal
+          provider={setupProvider}
+          status={data.providers[setupProvider]}
+          onClose={() => setSetupProvider(null)}
+          onSaved={(nextProviders, launchOAuth) => {
+            const targetProvider = setupProvider;
+            setData((prev) =>
+              prev ? { ...prev, providers: nextProviders } : prev
+            );
+            setSetupProvider(null);
+            if (launchOAuth) {
+              void launchOAuthRedirect(targetProvider);
+            } else {
+              setNotice({
+                type: 'ok',
+                text: `Updated ${targetProvider.toUpperCase()} OAuth app credentials.`,
+              });
+            }
+          }}
+        />
+      )}
     </AppLayout>
   );
 }
@@ -346,6 +402,7 @@ interface PlatformCardProps {
   disabled?: boolean;
   connectLabel: string;
   onConnect: () => void;
+  onConfigure: () => void;
   onDisconnect: (account: SocialAccount) => void;
 }
 
@@ -359,6 +416,7 @@ function PlatformCard({
   disabled,
   connectLabel,
   onConnect,
+  onConfigure,
   onDisconnect,
 }: PlatformCardProps) {
   return (
@@ -404,7 +462,7 @@ function PlatformCard({
         <div className="empty-slot">Not connected yet</div>
       )}
 
-      <div className="card-foot">
+      <div className="card-foot card-foot-row">
         <button
           type="button"
           className="btn btn-primary"
@@ -413,6 +471,15 @@ function PlatformCard({
         >
           <ExternalLink size={15} />
           {busy ? 'Redirecting...' : connectLabel}
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={disabled || busy}
+          onClick={onConfigure}
+          title="Configure OAuth Client ID & Secret"
+        >
+          <KeyRound size={15} /> Keys
         </button>
       </div>
     </section>

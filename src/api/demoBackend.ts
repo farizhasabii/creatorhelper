@@ -525,14 +525,47 @@ export const demoApi = {
 
   getConnections: async (): Promise<ConnectionsResponse> => {
     await delay(100);
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
     return {
       providers: {
-        youtube: { configured: true },
-        meta: { configured: true },
-        tiktok: { configured: true },
+        youtube: {
+          configured: true,
+          source: 'user',
+          clientId: 'demo-youtube-client.apps.googleusercontent.com',
+          secretMask: '••••••••DEMO',
+          redirectUri: `${origin}/api/v1/oauth/youtube/callback`,
+        },
+        meta: {
+          configured: true,
+          source: 'user',
+          clientId: '123456789012345',
+          secretMask: '••••••••DEMO',
+          redirectUri: `${origin}/api/v1/oauth/meta/callback`,
+        },
+        tiktok: {
+          configured: true,
+          source: 'user',
+          clientId: 'aw_demo_tiktok_key',
+          secretMask: '••••••••DEMO',
+          redirectUri: `${origin}/api/v1/oauth/tiktok/callback`,
+        },
       },
       accounts: [...state.accounts],
     };
+  },
+
+  saveOAuthApp: async (
+    _provider: 'youtube' | 'meta' | 'tiktok',
+    _payload: { clientId: string; clientSecret?: string }
+  ) => {
+    const conn = await demoApi.getConnections();
+    return { ok: true, providers: conn.providers };
+  },
+
+  deleteOAuthApp: async (_provider: 'youtube' | 'meta' | 'tiktok') => {
+    const conn = await demoApi.getConnections();
+    return { ok: true, providers: conn.providers };
   },
 
   startOAuth: async (

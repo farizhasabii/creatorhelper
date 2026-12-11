@@ -1363,3 +1363,43 @@ a:hover {
   gap: 6px;
   text-align: center;
 }
+
+.card-foot-row {
+  display: flex;
+  gap: 8px;
+}
+
+.card-foot-row .btn-primary {
+  flex: 1;
+}
+
+.card-foot-row .btn-ghost {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.oauth-steps {
+  margin: 10px 0 14px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.oauth-portal-row {
+  display: flex;
+  gap: 10px;
+}
+
+.copy-row {
+  display: flex;
+  gap: 8px;
+}
+
+.copy-row .text-input {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}

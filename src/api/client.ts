@@ -36,12 +36,18 @@ export interface SocialAccount {
   updatedAt: string;
 }
 
+export type OAuthProviderKey = 'youtube' | 'meta' | 'tiktok';
+
+export interface OAuthAppStatus {
+  configured: boolean;
+  source: 'user' | 'server' | 'none';
+  clientId: string | null;
+  secretMask: string | null;
+  redirectUri: string;
+}
+
 export interface ConnectionsResponse {
-  providers: {
-    youtube: { configured: boolean };
-    meta: { configured: boolean };
-    tiktok: { configured: boolean };
-  };
+  providers: Record<OAuthProviderKey, OAuthAppStatus>;
   accounts: SocialAccount[];
 }
 
@@ -384,11 +390,35 @@ export const api = {
       ? demoApi.getConnections()
       : request<ConnectionsResponse>('/api/v1/connections'),
 
-  startOAuth: (provider: 'youtube' | 'meta' | 'tiktok') =>
+  startOAuth: (provider: OAuthProviderKey) =>
     isDemoMode()
       ? demoApi.startOAuth(provider)
       : request<{ authUrl: string }>(`/api/v1/oauth/${provider}/start`, {
           method: 'POST',
+        }),
+
+  saveOAuthApp: (
+    provider: OAuthProviderKey,
+    payload: { clientId: string; clientSecret?: string }
+  ) =>
+    isDemoMode()
+      ? demoApi.saveOAuthApp(provider, payload)
+      : request<{
+          ok: boolean;
+          providers: Record<OAuthProviderKey, OAuthAppStatus>;
+        }>(`/api/v1/connections/oauth-apps/${provider}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
+
+  deleteOAuthApp: (provider: OAuthProviderKey) =>
+    isDemoMode()
+      ? demoApi.deleteOAuthApp(provider)
+      : request<{
+          ok: boolean;
+          providers: Record<OAuthProviderKey, OAuthAppStatus>;
+        }>(`/api/v1/connections/oauth-apps/${provider}`, {
+          method: 'DELETE',
         }),
 
   getTikTokCreatorInfo: (accountId: string) =>
