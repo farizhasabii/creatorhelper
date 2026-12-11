@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+*.tsbuildinfo
+
+# Secrets & environment files (never commit!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
