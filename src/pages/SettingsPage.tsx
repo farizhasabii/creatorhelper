@@ -20,7 +20,7 @@ export function SettingsPage() {
 
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [modelSelect, setModelSelect] = useState('gemini-2.5-flash');
+  const [modelSelect, setModelSelect] = useState('gemini-3.5-flash-lite');
   const [customModel, setCustomModel] = useState('');
 
   const [saving, setSaving] = useState(false);
@@ -228,11 +228,11 @@ export function SettingsPage() {
                   value={modelSelect}
                   onChange={(e) => setModelSelect(e.target.value)}
                 >
-                  {(settings?.recommendedModels ?? ['gemini-2.5-flash']).map(
+                  {(settings?.recommendedModels ?? ['gemini-3.5-flash-lite']).map(
                     (m) => (
                       <option key={m} value={m}>
                         {m}
-                        {m === 'gemini-2.5-flash' ? ' (Recommended)' : ''}
+                        {m === 'gemini-3.5-flash-lite' ? ' (Recommended)' : ''}
                       </option>
                     )
                   )}
@@ -246,7 +246,7 @@ export function SettingsPage() {
                   <input
                     type="text"
                     className="text-input"
-                    placeholder="e.g. gemini-2.5-flash-preview"
+                    placeholder="e.g. gemini-3.5-flash"
                     value={customModel}
                     onChange={(e) => setCustomModel(e.target.value)}
                   />

@@ -438,11 +438,12 @@ function createInitialState(): DemoState {
   const aiSettings: AiSettings = {
     hasPersonalKey: true,
     keyMask: '••••••••DEMO',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     hasServerFallbackKey: false,
     effectiveSource: 'user',
     recommendedModels: [
-      'gemini-2.5-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
       'gemini-2.5-flash-lite',
       'gemini-2.5-pro',
     ],
