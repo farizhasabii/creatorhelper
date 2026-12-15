@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Check,
   Copy,
   ExternalLink,
   Eye,
   EyeOff,
+  FileJson,
   KeyRound,
   ShieldCheck,
   Trash2,
@@ -87,14 +88,44 @@ export function OAuthSetupModal({
   onSaved,
 }: OAuthSetupModalProps) {
   const meta = PROVIDER_META[provider];
+  const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const [clientId, setClientId] = useState(
     status.source === 'user' && status.clientId ? status.clientId : ''
   );
   const [clientSecret, setClientSecret] = useState('');
   const [showSecret, setShowSecret] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [jsonLoaded, setJsonLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleGoogleJsonUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setJsonLoaded(false);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as {
+        web?: { client_id?: string; client_secret?: string };
+        installed?: { client_id?: string; client_secret?: string };
+      };
+      const block = parsed.web ?? parsed.installed;
+      if (!block?.client_id || !block?.client_secret) {
+        setError(
+          'JSON file is missing client_id or client_secret. Download the OAuth Client JSON from Google Cloud.'
+        );
+        return;
+      }
+      setClientId(block.client_id.trim());
+      setClientSecret(block.client_secret.trim());
+      setJsonLoaded(true);
+    } catch {
+      setError('Could not read JSON file. Make sure you uploaded the Google client_secret_*.json file.');
+    } finally {
+      event.target.value = '';
+    }
+  }
 
   async function handleCopyRedirect() {
     try {
@@ -176,7 +207,33 @@ export function OAuthSetupModal({
           >
             <ExternalLink size={14} /> {meta.portalLabel}
           </a>
+          {provider === 'youtube' && (
+            <>
+              <input
+                ref={jsonInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(e) => void handleGoogleJsonUpload(e)}
+              />
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => jsonInputRef.current?.click()}
+              >
+                <FileJson size={14} /> Import Google JSON
+              </button>
+            </>
+          )}
         </div>
+
+        {jsonLoaded && (
+          <div className="alert alert-ok" style={{ marginTop: 12 }}>
+            <span>
+              Loaded Client ID &amp; Secret from Google JSON! Click &ldquo;Save &amp; Connect Now&rdquo; below.
+            </span>
+          </div>
+        )}
 
         <div className="field" style={{ marginTop: 14 }}>
           <span>Redirect URI (paste this exact URL in the developer portal)</span>
