@@ -26,6 +26,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   meta_no_pages:
     'No Facebook Pages found on this Meta account. Link your Instagram Business/Creator account to a Facebook Page first.',
   youtube_exchange_failed: 'Failed to finish YouTube OAuth handshake.',
+  youtube_token_failed:
+    'Google rejected the OAuth token exchange. Re-import your client_secret.json and check the exact Redirect URI in Google Cloud.',
+  youtube_api_disabled:
+    'YouTube Data API v3 is not enabled in your Google Cloud project (or YouTube permissions were not ticked on the consent screen). Enable YouTube Data API v3 in the same project, then retry.',
+  youtube_no_channel:
+    'No YouTube channel was found on that Google account. Create a channel on youtube.com first, or pick the Google account that owns your channel.',
   meta_exchange_failed: 'Failed to finish Meta OAuth handshake.',
   tiktok_exchange_failed: 'Failed to finish TikTok OAuth handshake.',
 };
